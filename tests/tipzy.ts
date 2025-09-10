@@ -18,7 +18,6 @@ dotenv.config();
 
 describe('tipzy', () => {
 	// Constants
-	const TIP_VAULT = 'tip_vault';
 	const MINT_ADDRESS = '5BYUAvfxfBRvvAePQDT2Mew74pjmz4KMe4L4CFMfx8DQ';
 	const SENDER_ID = '9223372036854775824';
 	const RECIPIENT_ID = '9223372036854775824';
