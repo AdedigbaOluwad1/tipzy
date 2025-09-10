@@ -9,8 +9,9 @@ pub fn tip_user_sol_ix(
     require!(amount > 0, Errors::InvalidArgument);
 
     let sender = &ctx.accounts.sender;
-    let fee_account = &ctx.accounts.fee_account;
+    let fee_vault = &ctx.accounts.fee_vault;
     let vault = &ctx.accounts.vault;
+    let system_program = &ctx.accounts.system_program;
 
     // Ensure sender has enough lamports
     require!(
@@ -18,50 +19,51 @@ pub fn tip_user_sol_ix(
         Errors::InsufficientFunds
     );
 
-    // 1% fee
     let contract_fee = amount
-        .checked_mul(1)
+        .checked_mul(FEE_BASIS_POINTS)
         .ok_or(Errors::Overflow)?
-        .checked_div(100)
+        .checked_div(10_000)
         .ok_or(Errors::Overflow)?;
 
-    let total_amount = amount.checked_sub(contract_fee).ok_or(Errors::Overflow)?;
+    let tip_amount = amount.checked_sub(contract_fee).ok_or(Errors::Overflow)?;
 
-    invoke(
-        &system_instruction::transfer(&sender.key(), &vault.key(), total_amount),
-        &[
-            sender.to_account_info(),
-            vault.to_account_info(),
-            ctx.accounts.system_program.to_account_info(),
-        ],
+    utils::transfer_sol(
+        &sender.to_account_info(),
+        &vault.to_account_info(),
+        system_program,
+        tip_amount,
     )?;
 
-    invoke(
-        &system_instruction::transfer(&sender.key(), &fee_account.key(), contract_fee),
-        &[
-            sender.to_account_info(),
-            fee_account.to_account_info(),
-            ctx.accounts.system_program.to_account_info(),
-        ],
+    utils::transfer_sol(
+        &sender.to_account_info(),
+        &fee_vault.to_account_info(),
+        system_program,
+        contract_fee,
     )?;
+
+    let clock = Clock::get()?;
+    let timestamp = clock.unix_timestamp;
 
     msg!(
-        "✅ Successfully tipped {} lamports to vault {} from sender {}",
-        amount,
-        vault.key.to_string(),
-        sender.key.to_string()
+        "✅ Successfully tipped {} lamports to vault {} from sender {} (fee: {})",
+        tip_amount,
+        vault.key().to_string(),
+        sender.key().to_string(),
+        contract_fee
     );
 
     emit!(OnTipUserSol {
-        amount,
+        amount: tip_amount,
         sender: sender.key(),
         vault: vault.key(),
         message: format!(
-            "✅ Successfully tipped {} lamports to vault {} from sender {}",
-            amount,
-            vault.key.to_string(),
-            sender.key.to_string()
-        )
+            "✅ Successfully tipped {} lamports to vault {} from sender {} (fee: {})",
+            tip_amount,
+            vault.key().to_string(),
+            sender.key().to_string(),
+            contract_fee
+        ),
+        timestamp
     });
 
     Ok(())

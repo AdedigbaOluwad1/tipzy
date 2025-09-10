@@ -27,7 +27,7 @@ pub fn claim_token_tip_ix(
     require!(amount > 0, Errors::InsufficientTokens);
 
     // Transfer tokens from vault to recipient
-    transfer_tokens(
+    utils::transfer_tokens(
         &vault_token_account,
         &recipient_token_account,
         &vault,

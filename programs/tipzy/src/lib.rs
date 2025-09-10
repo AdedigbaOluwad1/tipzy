@@ -18,7 +18,6 @@ pub use constants::*;
 pub use contexts::*;
 pub use errors::*;
 pub use instructions::*;
-pub use utils::*;
 
 declare_id!("tipzyq7HX1EfJ6n6qkinPmBu8w2Y2nMk7zwhy9rdEuy");
 
