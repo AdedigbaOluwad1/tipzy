@@ -3,7 +3,6 @@ export interface Env {
 	// App
 	WALLET_PRIVATE_KEY?: string;
 	RECIPIENT_PRIVATE_KEY?: string;
-	TIPZY_PRIVATE_KEY?: string;
 }
 
 declare global {
