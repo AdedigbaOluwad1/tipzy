@@ -1,5 +1,3 @@
-use anchor_lang::solana_program::program::invoke_signed;
-
 use super::*;
 
 pub fn claim_sol_tip_ix(
@@ -9,44 +7,43 @@ pub fn claim_sol_tip_ix(
 ) -> Result<()> {
     let vault = &ctx.accounts.vault;
     let recipient = &ctx.accounts.recipient;
+    let system_program = &ctx.accounts.system_program;
     let bump = ctx.bumps.vault;
     let vault_balance = vault.lamports();
 
     // Ensure non-zero vault balance
     require!(vault_balance > 0, Errors::InsufficientFunds);
 
-    // Transfer tip amount to receiver
-    invoke_signed(
-        &system_instruction::transfer(&vault.key(), &recipient.key(), vault_balance),
-        &[
-            vault.to_account_info(),
-            recipient.to_account_info(),
-            ctx.accounts.system_program.to_account_info(),
-        ],
-        &[&[
-            &sender_id.to_le_bytes()[..],
-            &recipient_id.to_le_bytes()[..],
-            &[bump],
-        ]],
+    let vault_seeds: &[&[&[u8]]] = &[&[
+        TIP_VAULT.as_bytes(),
+        &sender_id.to_le_bytes()[..],
+        &recipient_id.to_le_bytes()[..],
+        &[bump],
+    ]];
+
+    utils::transfer_sol(
+        &vault,
+        &recipient,
+        system_program,
+        vault_balance,
+        Some(vault_seeds),
     )?;
 
-    msg!(
+    let message = format!(
         "✅ Successfully disbursed tip of {} lamports from vault {} to recipient {}",
         vault_balance,
-        vault.key.to_string(),
-        recipient.key.to_string()
+        vault.key(),
+        recipient.key()
     );
+
+    msg!("{}", message);
 
     emit!(OnClaimSolTip {
         amount: vault_balance,
         recipient: recipient.key(),
         vault: vault.key(),
-        message: format!(
-            "✅ Successfully disbursed tip of {} lamports from vault {} to recipient {}",
-            vault_balance,
-            vault.key.to_string(),
-            recipient.key.to_string()
-        )
+        message,
+        timestamp: Clock::get()?.unix_timestamp,
     });
 
     Ok(())

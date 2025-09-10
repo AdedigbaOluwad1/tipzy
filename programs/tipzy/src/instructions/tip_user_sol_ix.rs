@@ -19,10 +19,11 @@ pub fn tip_user_sol_ix(
         Errors::InsufficientFunds
     );
 
+    // Calculate contract fee using basis points (1% = 100 basis points)
     let contract_fee = amount
         .checked_mul(FEE_BASIS_POINTS)
         .ok_or(Errors::Overflow)?
-        .checked_div(10_000)
+        .checked_div(10_000) // basis points to percentage
         .ok_or(Errors::Overflow)?;
 
     let tip_amount = amount.checked_sub(contract_fee).ok_or(Errors::Overflow)?;
@@ -32,6 +33,7 @@ pub fn tip_user_sol_ix(
         &vault.to_account_info(),
         system_program,
         tip_amount,
+        None,
     )?;
 
     utils::transfer_sol(
@@ -39,6 +41,7 @@ pub fn tip_user_sol_ix(
         &fee_vault.to_account_info(),
         system_program,
         contract_fee,
+        None,
     )?;
 
     let clock = Clock::get()?;

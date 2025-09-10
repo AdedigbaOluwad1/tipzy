@@ -8,23 +8,14 @@ pub enum Errors {
     #[msg("Insufficient funds for the operation.")]
     InsufficientFunds,
 
+    #[msg("Transfer amount must be greater than zero")]
+    NonZero,
+
     #[msg("Insufficient tokens for the operation.")]
     InsufficientTokens,
 
     #[msg("An overflow occurred.")]
     Overflow,
-
-    #[msg("Unauthorized access.")]
-    Unauthorized,
-
-    #[msg("Invalid token pair provided.")]
-    InvalidTokenPair,
-
-    #[msg("The provided input value is out of range.")]
-    OutOfRange,
-
-    #[msg("Liquidity is not sufficient for the swap.")]
-    InsufficientLiquidity,
 
     #[msg("Operation failed due to an unexpected error.")]
     UnexpectedError,

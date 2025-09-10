@@ -7,10 +7,11 @@ pub fn tip_user_token_ix(
     amount: u64,
 ) -> Result<()> {
     let sender_token_account = &ctx.accounts.sender_token_account;
-    let sender: &Signer<'_> = &ctx.accounts.sender;
+    let sender = &ctx.accounts.sender;
     let vault = &ctx.accounts.vault;
     let vault_token_account = &ctx.accounts.vault_token_account;
-    let tipzy_fee_vault_token_account = &ctx.accounts.tipzy_fee_vault_token_account;
+    let fee_vault_token_account = &ctx.accounts.fee_vault_token_account;
+    let mint = &ctx.accounts.mint;
     let token_program = &ctx.accounts.token_program;
 
     // Ensure sender has enough tokens
@@ -19,58 +20,59 @@ pub fn tip_user_token_ix(
         Errors::InsufficientTokens
     );
 
-    // 1% fee
+    // Calculate contract fee using basis points (1% = 100 basis points)
     let contract_fee = amount
-        .checked_mul(1)
+        .checked_mul(FEE_BASIS_POINTS)
         .ok_or(Errors::Overflow)?
-        .checked_div(100)
+        .checked_div(10_000) // basis points to percentage
         .ok_or(Errors::Overflow)?;
 
-    let total_amount = amount.checked_sub(contract_fee).ok_or(Errors::Overflow)?;
+    let net_amount = amount.checked_sub(contract_fee).ok_or(Errors::Overflow)?;
 
-    let cpi_accounts = token::Transfer {
-        from: sender_token_account.to_account_info(),
-        to: vault_token_account.to_account_info(),
-        authority: sender.to_account_info(),
-    };
+    // Transfer net amount to vault
+    utils::transfer_tokens(
+        sender_token_account,
+        vault_token_account,
+        &sender.to_account_info(),
+        mint,
+        token_program,
+        net_amount,
+        None,
+    )?;
 
-    let fee_cpi_accounts = token::Transfer {
-        from: sender_token_account.to_account_info(),
-        to: tipzy_fee_vault_token_account.to_account_info(),
-        authority: sender.to_account_info(),
-    };
+    // Transfer fee to fee vault
+    utils::transfer_tokens(
+        sender_token_account,
+        fee_vault_token_account,
+        &sender.to_account_info(),
+        mint,
+        token_program,
+        contract_fee,
+        None,
+    )?;
 
-    let cpi_ctx: CpiContext<'_, '_, '_, '_, token::Transfer<'_>> =
-        CpiContext::new(token_program.to_account_info(), cpi_accounts);
+    let clock = Clock::get()?;
+    let timestamp = clock.unix_timestamp;
 
-    let fee_cpi_ctx = CpiContext::new(token_program.to_account_info(), fee_cpi_accounts);
-
-    token::transfer(cpi_ctx, total_amount)?;
-
-    token::transfer(fee_cpi_ctx, contract_fee)?;
-
-    msg!(
+    let message = format!(
         "✅ Successfully tipped {} tokens to vault {} from sender {}, mint {}",
         amount,
-        vault.key.to_string(),
-        sender.key.to_string(),
-        sender_token_account.mint.key().to_string()
+        vault.key(),
+        sender.key(),
+        mint.key()
     );
 
+    msg!("{}", message);
+
     emit!(OnTipUserToken {
-        amount: amount,
-        mint: sender_token_account.mint.key(),
+        amount,
+        mint: mint.key(),
         sender: sender.key(),
         sender_token_account: sender_token_account.key(),
         vault: vault.key(),
         vault_token_account: vault_token_account.key(),
-        message: format!(
-            "✅ Successfully tipped {} tokens to vault {} from sender {}, mint {}",
-            amount,
-            vault.key.to_string(),
-            sender.key.to_string(),
-            sender_token_account.mint.key().to_string()
-        )
+        message,
+        timestamp,
     });
 
     Ok(())
