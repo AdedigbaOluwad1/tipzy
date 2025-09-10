@@ -2,8 +2,8 @@ use super::*;
 
 pub fn claim_sol_tip_ix(
     ctx: Context<ClaimSolTip>,
-    sender_id: i64,
-    recipient_id: i64,
+    sender_id: String,
+    recipient_id: String,
 ) -> Result<()> {
     let vault = &ctx.accounts.vault;
     let recipient = &ctx.accounts.recipient;
@@ -16,8 +16,8 @@ pub fn claim_sol_tip_ix(
 
     let vault_seeds: &[&[&[u8]]] = &[&[
         TIP_VAULT.as_bytes(),
-        &sender_id.to_le_bytes()[..],
-        &recipient_id.to_le_bytes()[..],
+        &sender_id.as_bytes(),
+        &recipient_id.as_bytes(),
         &[bump],
     ]];
 

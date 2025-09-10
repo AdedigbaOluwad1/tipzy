@@ -2,8 +2,8 @@ use super::*;
 
 pub fn tip_user_token_ix(
     ctx: Context<TipUserToken>,
-    _sender_id: i64,
-    _recipient_id: i64,
+    _sender_id: String,
+    _recipient_id: String,
     amount: u64,
 ) -> Result<()> {
     let sender_token_account = &ctx.accounts.sender_token_account;

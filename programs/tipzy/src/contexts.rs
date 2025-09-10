@@ -13,7 +13,7 @@ pub struct TransferSol<'info> {
 
 #[event_cpi]
 #[derive(Accounts)]
-#[instruction(sender_id: i64, recipient_id: i64)]
+#[instruction(sender_id: String, recipient_id: String)]
 pub struct TipUserSol<'info> {
     #[account(mut)]
     pub sender: Signer<'info>,
@@ -22,8 +22,8 @@ pub struct TipUserSol<'info> {
         mut,
         seeds = [
             TIP_VAULT.as_bytes(),
-            &sender_id.to_le_bytes()[..],
-            &recipient_id.to_le_bytes()[..]
+            &sender_id.as_bytes(),
+            &recipient_id.as_bytes()
         ],
         bump,
     )]
@@ -48,7 +48,7 @@ pub struct OnTipUserSol {
 
 #[event_cpi]
 #[derive(Accounts)]
-#[instruction(sender_id: i64, recipient_id: i64)]
+#[instruction(sender_id: String, recipient_id: String)]
 pub struct ClaimSolTip<'info> {
     #[account(mut)]
     pub recipient: Signer<'info>,
@@ -57,8 +57,8 @@ pub struct ClaimSolTip<'info> {
         mut,
         seeds = [
             TIP_VAULT.as_bytes(),
-            &sender_id.to_le_bytes()[..],
-            &recipient_id.to_le_bytes()[..]
+            &sender_id.as_bytes(),
+            &recipient_id.as_bytes()
         ],
         bump,
     )]
@@ -82,7 +82,7 @@ pub struct OnClaimSolTip {
 
 #[event_cpi]
 #[derive(Accounts)]
-#[instruction(sender_id: i64, recipient_id: i64)]
+#[instruction(sender_id: String, recipient_id: String)]
 pub struct TipUserToken<'info> {
     #[account(
         init_if_needed,
@@ -104,9 +104,9 @@ pub struct TipUserToken<'info> {
     pub sender: Signer<'info>,
 
     #[account(
-        mut,  
-        constraint = sender_token_account.mint == mint.key(),
-        constraint = sender_token_account.owner == sender.key()
+        mut,
+        associated_token::mint = mint,
+        associated_token::authority = sender
     )]
     pub sender_token_account: InterfaceAccount<'info, TokenAccount>,
 
@@ -114,8 +114,8 @@ pub struct TipUserToken<'info> {
         mut,
         seeds = [
             TIP_VAULT.as_bytes(),
-            &sender_id.to_le_bytes()[..],
-            &recipient_id.to_le_bytes()[..]
+            &sender_id.as_bytes(),
+            &recipient_id.as_bytes()
         ],
         bump,
     )]
@@ -154,9 +154,13 @@ pub struct OnTipUserToken {
 
 #[event_cpi]
 #[derive(Accounts)]
-#[instruction(sender_id: i64, recipient_id: i64)]
+#[instruction(sender_id: String, recipient_id: String)]
 pub struct ClaimTokenTip<'info> {
-    #[account(mut)]
+    #[account(
+        mut,
+        associated_token::mint = mint,
+        associated_token::authority = vault
+    )]
     pub vault_token_account: InterfaceAccount<'info, TokenAccount>,
 
     #[account(mut)]
@@ -174,8 +178,8 @@ pub struct ClaimTokenTip<'info> {
         mut,
         seeds = [
             TIP_VAULT.as_bytes(),
-            &sender_id.to_le_bytes()[..],
-            &recipient_id.to_le_bytes()[..]
+            &sender_id.as_bytes(),
+            &recipient_id.as_bytes()
         ],
         bump,
     )]

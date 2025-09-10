@@ -30,8 +30,8 @@ pub mod tipzy {
 
     pub fn tip_user_sol(
         ctx: Context<TipUserSol>,
-        sender_id: i64,
-        recipient_id: i64,
+        sender_id: String,
+        recipient_id: String,
         amount: u64,
     ) -> Result<()> {
         tip_user_sol_ix(ctx, sender_id, recipient_id, amount)
@@ -39,16 +39,16 @@ pub mod tipzy {
 
     pub fn claim_sol_tip(
         ctx: Context<ClaimSolTip>,
-        sender_id: i64,
-        recipient_id: i64,
+        sender_id: String,
+        recipient_id: String,
     ) -> Result<()> {
         claim_sol_tip_ix(ctx, sender_id, recipient_id)
     }
 
     pub fn tip_user_token(
         ctx: Context<TipUserToken>,
-        sender_id: i64,
-        recipient_id: i64,
+        sender_id: String,
+        recipient_id: String,
         amount: u64,
     ) -> Result<()> {
         tip_user_token_ix(ctx, sender_id, recipient_id, amount)
@@ -56,8 +56,8 @@ pub mod tipzy {
 
     pub fn claim_token_tip(
         ctx: Context<ClaimTokenTip>,
-        sender_id: i64,
-        recipient_id: i64,
+        sender_id: String,
+        recipient_id: String,
     ) -> Result<()> {
         claim_token_tip_ix(ctx, sender_id, recipient_id)
     }

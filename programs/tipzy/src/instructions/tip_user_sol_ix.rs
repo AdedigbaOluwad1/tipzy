@@ -2,8 +2,8 @@ use super::*;
 
 pub fn tip_user_sol_ix(
     ctx: Context<TipUserSol>,
-    _sender_id: i64,
-    _recipient_id: i64,
+    _sender_id: String,
+    _recipient_id: String,
     amount: u64,
 ) -> Result<()> {
     require!(amount > 0, Errors::InvalidArgument);
