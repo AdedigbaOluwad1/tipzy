@@ -1,12 +1,11 @@
 #![allow(unexpected_cfgs)]
 
-use anchor_lang::{prelude::*, solana_program::program::invoke, system_program};
+use anchor_lang::{prelude::*, system_program};
 use anchor_spl::{
     associated_token::AssociatedToken,
     token,
     token_interface::{self, Mint, TokenAccount, TokenInterface, TransferChecked},
 };
-use solana_system_interface::instruction as system_instruction;
 
 pub mod constants;
 pub mod contexts;
