@@ -10,12 +10,14 @@ pub fn claim_token_tip_ix(
     let mint = &ctx.accounts.mint;
     let vault = &ctx.accounts.vault;
     let vault_token_account = &ctx.accounts.vault_token_account;
-    let tipzy_fee_vault = &ctx.accounts.tipzy_fee_vault;
+    let fee_vault = &ctx.accounts.fee_vault;
     let token_program = &ctx.accounts.token_program;
-    let amount = &ctx.accounts.vault_token_account.get_lamports();
+
+    let amount = vault_token_account.amount;
     let bump = ctx.bumps.vault;
 
     let signer_seeds: &[&[&[u8]]] = &[&[
+        TIP_VAULT.as_bytes(),
         &sender_id.to_le_bytes()[..],
         &recipient_id.to_le_bytes()[..],
         &[bump],
@@ -24,40 +26,31 @@ pub fn claim_token_tip_ix(
     // Ensure token vault has enough tokens
     require!(amount > 0, Errors::InsufficientTokens);
 
-    // let cpi_accounts = token::Transfer {
-    //     from: vault_token_account.to_account_info(),
-    //     to: recipient_token_account.to_account_info(),
-    //     authority: vault.to_account_info(),
-    // };
-
-    // let close_vault_cpi_accounts = token::CloseAccount {
-    //     account: vault_token_account.to_account_info(),
-    //     destination: tipzy_fee_vault.to_account_info(),
-    //     authority: vault.to_account_info(),
-    // };
-
+    // Transfer tokens from vault to recipient
     transfer_tokens(
-        vault_token_account.to_account_info(),
-        recipient_token_account.to_account_info(),
-        vault,
+        &vault_token_account,
+        &recipient_token_account,
+        &vault,
         mint,
         token_program,
         amount,
         Some(signer_seeds),
     )?;
 
-    // let cpi_ctx: CpiContext<'_, '_, '_, '_, token::Transfer<'_>> =
-    //     CpiContext::new_with_signer(token_program.to_account_info(), cpi_accounts, signer_seeds);
+    // Close the vault token account and send remaining lamports to fee vault
+    let close_vault_cpi_accounts = token::CloseAccount {
+        account: vault_token_account.to_account_info(),
+        destination: fee_vault.to_account_info(),
+        authority: vault.to_account_info(),
+    };
 
-    // let close_vault_cpi_ctx = CpiContext::new_with_signer(
-    //     token_program.to_account_info(),
-    //     close_vault_cpi_accounts,
-    //     signer_seeds,
-    // );
+    let close_vault_cpi_ctx = CpiContext::new_with_signer(
+        token_program.to_account_info(),
+        close_vault_cpi_accounts,
+        signer_seeds,
+    );
 
-    // token::transfer(cpi_ctx, amount)?;
-
-    // token::close_account(close_vault_cpi_ctx)?;
+    token::close_account(close_vault_cpi_ctx)?;
 
     let clock = Clock::get()?;
     let timestamp = clock.unix_timestamp;
@@ -65,14 +58,14 @@ pub fn claim_token_tip_ix(
     msg!(
         "✅ Successfully disbursed {} tokens from vault {} to recipient {}, mint {}",
         amount,
-        vault.key.to_string(),
-        recipient.key.to_string(),
-        recipient_token_account.mint.key().to_string()
+        vault.key().to_string(),
+        recipient.key().to_string(),
+        mint.key().to_string()
     );
 
     emit!(OnClaimTokenTip {
         amount,
-        mint: vault_token_account.mint.key(),
+        mint: mint.key(),
         recipient: recipient.key(),
         recipient_token_account: recipient_token_account.key(),
         vault: vault.key(),
@@ -80,9 +73,9 @@ pub fn claim_token_tip_ix(
         message: format!(
             "✅ Successfully disbursed {} tokens from vault {} to recipient {}, mint {}",
             amount,
-            vault.key.to_string(),
-            recipient.key.to_string(),
-            recipient_token_account.mint.key().to_string()
+            vault.key().to_string(),
+            recipient.key().to_string(),
+            mint.key().to_string()
         ),
         timestamp
     });
